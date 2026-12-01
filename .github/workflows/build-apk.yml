@@ -1,0 +1,71 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      # ---- 1) ffmpeg arm64 (cache lại, chỉ build lần đầu) ----
+      - name: Cache ffmpeg
+        id: ffcache
+        uses: actions/cache@v4
+        with:
+          path: ffmpeg_arm64.bin
+          key: ffmpeg-6.1.1-arm64-v1
+
+      - name: Build ffmpeg (arm64)
+        if: steps.ffcache.outputs.cache-hit != 'true'
+        run: bash scripts/build_ffmpeg.sh
+
+      - name: Kiểm tra ffmpeg binary
+        run: |
+          ls -l ffmpeg_arm64.bin
+          file ffmpeg_arm64.bin
+          file ffmpeg_arm64.bin | grep -q "ARM aarch64"
+
+      # ---- 2) APK ----
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cài công cụ build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf automake libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev build-essential ccache
+          python -m pip install --upgrade pip
+          pip install "cython==0.29.36" virtualenv "buildozer==1.5.0"
+
+      - name: Cache buildozer
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.buildozer
+            .buildozer
+          key: buildozer-${{ hashFiles('buildozer.spec') }}-v1
+
+      - name: Build APK
+        run: buildozer -v android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NWAutoLive-apk
+          path: bin/*.apk
+
+      - name: Upload build log nếu lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: buildozer-log
+          path: |
+            .buildozer/android/platform/build-*/dists/*/build.gradle
+            .buildozer/logs/**
+          if-no-files-found: ignore
