@@ -15,12 +15,13 @@ import urllib.request
 import zipfile
 
 API = "https://api.github.com"
-MAX_TOTAL = 48000
-CHUNK = 6000
-MAX_ANN = 9
+MAX_TOTAL = 35000
+CHUNK = 6900
+MAX_ANN = 5
 
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
-ENVLINE = re.compile(r"^#\s+[A-Za-z_][A-Za-z0-9_]* = ")
+STAMP = re.compile(r"^\d{4}-\d\d-\d\dT[0-9:.]+Z ")
+ENVLINE = re.compile(r"^(#\s+[A-Za-z_][A-Za-z0-9_]* = |export [A-Za-z_][A-Za-z0-9_]*=)")
 ERR = re.compile(
     r"(Traceback \(most recent call last\)|^ERROR|Error:|error:|"
     r"FAILURE: Build failed|RuntimeError|Command failed|SystemExit|"
@@ -69,34 +70,25 @@ def clean(text):
 def useful_lines(text):
     out = []
     for line in clean(text).splitlines():
+        line = STAMP.sub("", line).rstrip()
         if ENVLINE.match(line):
             continue
-        out.append(line.rstrip())
+        out.append(line)
     return out
 
 
 def pick(lines):
-    blocks = []
-    last = -1
-    for i, line in enumerate(lines):
-        if ERR.search(line):
-            last = i
-    if last >= 0:
-        blocks.append((max(0, last - 15), min(len(lines), last + 15)))
+    """Uu tien vung ngay truoc khi buildozer bao that bai (chua loi that)."""
+    failed_at = None
     for i in range(len(lines) - 1, -1, -1):
         if "Buildozer failed to execute" in lines[i]:
-            blocks.append((max(0, i - 80), i + 1))
+            failed_at = i
             break
-    blocks.append((max(0, len(lines) - 140), len(lines)))
+    if failed_at is None:
+        failed_at = len(lines)
 
-    picked, seen = [], set()
-    for start, end in blocks:
-        for i in range(start, end):
-            if i not in seen:
-                seen.add(i)
-                picked.append((i, lines[i]))
-    picked.sort()
-    return picked
+    start = max(0, failed_at - 400)
+    return [(i, lines[i]) for i in range(start, failed_at + 1)]
 
 
 def main():
@@ -133,14 +125,13 @@ def main():
         emit("error", "ci-log", "zip log rong")
         return
 
-    text = ""
-    for name in names[:3]:
-        text += zf.read(name).decode("utf-8", "replace") + "\n"
+    text = zf.read(names[0]).decode("utf-8", "replace")
 
     lines = useful_lines(text)
     emit("notice", "ci-log info", f"tong so dong: {len(lines)}")
 
-    body = "\n".join(f"{i}: {line}" for i, line in pick(lines))[:MAX_TOTAL]
+    picked = pick(lines)
+    body = "\n".join(line for _, line in picked)[-MAX_TOTAL:]
     chunks = [body[i:i + CHUNK] for i in range(0, len(body), CHUNK)][-MAX_ANN:]
     for n, chunk in enumerate(chunks, 1):
         emit("error", f"ci-log {n}/{len(chunks)}", chunk)
