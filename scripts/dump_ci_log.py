@@ -73,7 +73,11 @@ def useful_lines(text):
         line = STAMP.sub("", line).rstrip()
         if ENVLINE.match(line):
             continue
-        out.append(line)
+        stripped = line.strip()
+        # Bo cac dong tien trinh dang "........" va dong qua dai
+        if stripped and stripped.count(".") * 2 > len(stripped):
+            continue
+        out.append(line[:400])
     return out
 
 
@@ -87,7 +91,7 @@ def pick(lines):
     if failed_at is None:
         failed_at = len(lines)
 
-    start = max(0, failed_at - 400)
+    start = max(0, failed_at - 300)
     return [(i, lines[i]) for i in range(start, failed_at + 1)]
 
 
