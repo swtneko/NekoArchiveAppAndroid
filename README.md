@@ -22,3 +22,8 @@
 - Thư mục plugin check/live, đường dẫn ffmpeg, "hiện CMD" không còn (không áp dụng trên điện thoại).
 - Thumbnail: chọn ảnh trong form nhóm (app sao chép vào bộ nhớ riêng). Ảnh > 2 MB bị bỏ qua.
 - Dịch vụ bị Android tắt thì tự bật lại và tự chạy lại các nhóm đang chạy (broadcast cũ được nối tiếp).
+
+## Nếu app tự tắt ngay khi mở
+App không còn tắt im lặng: khi khởi động lỗi, nó hiện một màn hình ghi rõ nguyên nhân
+(traceback) và copy sẵn lỗi vào clipboard. Chụp màn hình đó gửi lại (hoặc dán clipboard)
+để sửa đúng chỗ. Lỗi cũng được ghi thêm vào `crash.log` trong thư mục dữ liệu của app.
