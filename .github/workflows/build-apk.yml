@@ -47,6 +47,16 @@ jobs:
           python -m pip install --upgrade pip
           pip install "cython==0.29.36" virtualenv "buildozer==1.5.0"
 
+      # Ubuntu 22.04 mac dinh dung JDK 11, nhung Android Gradle Plugin 8.x
+      # (p4a v2024.01.21) bat buoc Java 17 -> gradle bao:
+      #   "Android Gradle plugin requires Java 17 to run. You are currently using Java 11."
+      - name: Dùng JDK 17 cho Gradle
+        run: |
+          JH="${JAVA_HOME_17_X64:-/usr/lib/jvm/temurin-17-jdk-amd64}"
+          echo "JAVA_HOME=$JH" >> "$GITHUB_ENV"
+          echo "$JH/bin" >> "$GITHUB_PATH"
+          "$JH/bin/java" -version
+
       - name: Cache buildozer
         uses: actions/cache@v4
         with:

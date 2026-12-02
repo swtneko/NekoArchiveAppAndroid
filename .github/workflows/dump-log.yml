@@ -7,6 +7,11 @@ on:
     paths:
       - ".github/workflows/dump-log.yml"
       - "scripts/dump_ci_log.py"
+  # Tu dong chay moi khi "Build APK" ket thuc, de doc duoc loi ma khong
+  # phai dang nhap GitHub.
+  workflow_run:
+    workflows: ["Build APK"]
+    types: [completed]
   workflow_dispatch:
 
 jobs:
