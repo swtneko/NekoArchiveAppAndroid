@@ -30,7 +30,7 @@ jobs:
             echo "::error title=ci-log::Khong tim thay run Build APK bi loi"
             exit 0
           fi
-          code=$(curl -s -o logs.zip -w "%{http_code}" -H "Authorization: Bearer $GH_TOKEN" \
+          code=$(curl -sL -o logs.zip -w "%{http_code}" -H "Authorization: Bearer $GH_TOKEN" \
             "https://api.github.com/repos/$R/actions/runs/$ID/logs")
           echo "download http $code"
           if [ "$code" != "200" ]; then
