@@ -6,45 +6,24 @@ on:
   push:
     paths:
       - ".github/workflows/dump-log.yml"
+      - "scripts/dump_ci_log.py"
   workflow_dispatch:
 
 jobs:
   dump:
     runs-on: ubuntu-22.04
     steps:
-      - name: Tải log run lỗi gần nhất
+      - uses: actions/checkout@v4
+
+      - name: Tải log và in lỗi ra annotation
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: |
-          set -e
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error title=ci-log::Khong co secret GH_TOKEN"
-            exit 0
-          fi
-          R="$GITHUB_REPOSITORY"
-          ID=$(curl -s -H "Authorization: Bearer $GH_TOKEN" \
-            "https://api.github.com/repos/$R/actions/runs?per_page=30&status=failure" \
-            | jq -r '[.workflow_runs[] | select(.name == "Build APK")][0].id // empty')
-          echo "run id = $ID"
-          if [ -z "$ID" ]; then
-            echo "::error title=ci-log::Khong tim thay run Build APK bi loi"
-            exit 0
-          fi
-          code=$(curl -sL -o logs.zip -w "%{http_code}" -H "Authorization: Bearer $GH_TOKEN" \
-            "https://api.github.com/repos/$R/actions/runs/$ID/logs")
-          echo "download http $code"
-          if [ "$code" != "200" ]; then
-            echo "::error title=ci-log::Khong tai duoc log (http $code) - token thieu quyen Actions: Read"
-            exit 0
-          fi
-          mkdir -p logs && unzip -o -q logs.zip -d logs
-          ls -la logs | head -30
-          python3 scripts/extract_ci_error.py logs
+        run: python3 scripts/dump_ci_log.py
 
-      - name: Giữ log đầy đủ làm artifact (tuỳ chọn)
+      - name: Giữ log đã trích xuất làm artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ci-full-log
-          path: logs
+          name: ci-error
+          path: ci-error.txt
           if-no-files-found: ignore

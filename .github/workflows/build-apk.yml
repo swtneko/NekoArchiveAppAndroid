@@ -6,7 +6,7 @@ on:
     branches: [main, master]
     paths-ignore:
       - ".github/workflows/dump-log.yml"
-      - "scripts/extract_ci_error.py"
+      - "scripts/dump_ci_log.py"
 
 jobs:
   build:
