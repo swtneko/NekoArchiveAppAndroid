@@ -38,8 +38,9 @@ jobs:
       - name: Cài công cụ build
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf automake libtool pkg-config \
-            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev build-essential ccache
+          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf automake libtool libtool-bin \
+            pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev \
+            build-essential ccache patch gettext autopoint
           python -m pip install --upgrade pip
           pip install "cython==0.29.36" virtualenv "buildozer==1.5.0"
 
@@ -49,23 +50,44 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-${{ hashFiles('buildozer.spec') }}-v1
+          key: buildozer-${{ hashFiles('buildozer.spec') }}-v2
 
+      # Log của buildozer được ghi ra buildozer.log để tải lên khi lỗi
+      # (buildozer 1.5.0 KHÔNG tạo thư mục .buildozer/logs).
       - name: Build APK
-        run: buildozer -v android debug
+        run: |
+          set -o pipefail
+          buildozer -v android debug 2>&1 | tee buildozer.log
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: NWAutoLive-apk
           path: bin/*.apk
+          if-no-files-found: error
 
-      - name: Upload build log nếu lỗi
-        if: failure()
+      - name: Upload log buildozer (luôn chạy, kể cả khi build lỗi)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: buildozer-log
           path: |
+            buildozer.log
             .buildozer/android/platform/build-*/dists/*/build.gradle
-            .buildozer/logs/**
-          if-no-files-found: ignore
+          if-no-files-found: warn
+
+      # In phần cuối log ra trang Summary của run để đọc được ngay trên điện thoại
+      - name: Tóm tắt lỗi ra Summary
+        if: always()
+        run: |
+          if [ -f buildozer.log ]; then
+            {
+              echo '### 100 dòng cuối của buildozer.log'
+              echo '```'
+              tail -n 100 buildozer.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '### Không có buildozer.log (build chưa chạy tới bước này)' >> "$GITHUB_STEP_SUMMARY"
+          fi

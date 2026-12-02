@@ -7,6 +7,11 @@ source.include_exts = py,png,kv,json,bin
 source.exclude_dirs = .github,scripts,tests,.buildozer
 version = 1.0.0
 
+# Ghim python-for-android: buildozer 1.5.0 mặc định kéo p4a "master" (luôn đổi) nên
+# build có thể hỏng bất cứ lúc nào. v2024.01.21 là bản release mới nhất vẫn đi với
+# NDK 25b + target API 28 như cấu hình bên dưới.
+p4a.branch = v2024.01.21
+
 # pure-python deps (không dùng google-api-python-client: gọi REST trực tiếp bằng requests)
 requirements = python3,openssl,kivy==2.3.0,pyjnius,android,requests==2.31.0,urllib3==1.26.18,idna,charset-normalizer,certifi
 
