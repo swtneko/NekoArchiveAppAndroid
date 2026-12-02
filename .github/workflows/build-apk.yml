@@ -4,6 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main, master]
+    paths-ignore:
+      - ".github/workflows/dump-log.yml"
+      - "scripts/extract_ci_error.py"
 
 jobs:
   build:
